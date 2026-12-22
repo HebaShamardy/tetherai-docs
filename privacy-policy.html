@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TetherAI Privacy Policy</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.55; color: #172b4d; }
+    a { color: #0c66e4; }
+    h1, h2 { font-family: Arial, sans-serif; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0 24px; font-size: 15px; }
+    th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fa; }
+    code { font-family: Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <p><a href="./">TetherAI documentation</a></p>
+  <h1>TetherAI Privacy Policy</h1>
+  <p>
+    <strong>Effective date:</strong> 22 December 2026<br>
+    <strong>Last updated:</strong> 22 December 2026<br>
+    <strong>App:</strong> TetherAI (Atlassian Forge app)<br>
+    <strong>Provider:</strong> the TetherAI app owner identified on the Atlassian app listing
+  </p>
+  <p>This Privacy Policy explains how TetherAI processes personal data when an organization installs the app on an Atlassian Cloud site. It is written for site administrators, users of the installed app, and anyone whose personal data appears in meetings or Atlassian content that TetherAI processes.</p>
+  <p>TetherAI is a Forge app. It runs on Atlassian’s Forge platform and uses Jira, Confluence, Rovo, and Teamwork Graph APIs. It does not operate a separate TetherAI customer database outside Atlassian.</p>
+  <p>This policy is the public privacy notice for the app listing. It is not a substitute for the privacy terms of Atlassian, Slack, Microsoft, or the organization that installed the app.</p>
+
+  <h2>1. Who is responsible</h2>
+  <p><strong>The installing organization</strong> is the controller of Jira issues, Confluence pages, meeting content, and other workspace data that already lives on its Atlassian site.</p>
+  <p><strong>The TetherAI provider</strong> processes that content only to provide the app’s features, and is responsible for personal data stored in TetherAI’s Forge app storage.</p>
+  <p><strong>Atlassian</strong> provides the Forge platform, Jira, Confluence, Rovo, and related services under Atlassian’s own terms and privacy policy.</p>
+  <p>If Slack or Microsoft Teams notifications are enabled, those services process the alert content under their own terms.</p>
+
+  <h2>2. What TetherAI does</h2>
+  <p>TetherAI helps an engineering team turn meeting transcripts into Jira and Confluence work. Depending on admin settings, it can:</p>
+  <ul>
+    <li>read meeting transcripts from Loom, a consent-gated webhook, pasted notes, or Confluence pages</li>
+    <li>search existing Jira issues and propose backlog items, standup updates, duplicate links, and Epic Hubs</li>
+    <li>recommend focus time on a Jira issue</li>
+    <li>draft Confluence runbooks</li>
+    <li>send confirmation-gated Slack or Microsoft Teams alerts</li>
+  </ul>
+  <p>TetherAI does not create, update, link, transition, publish, or notify until a person confirms the action, except for storing a redacted inbound webhook transcript after the sender has confirmed consent.</p>
+
+  <h2>3. Personal data we process</h2>
+  <p>TetherAI may process the following categories of personal data:</p>
+  <table>
+    <thead>
+      <tr><th>Category</th><th>Examples</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Account identifiers</td><td>Atlassian <code>accountId</code> of the acting user, reviewers, meeting host, and focus-time recipient</td><td>Authorization, @mentions, role routing, and showing a request only to the intended person</td></tr>
+      <tr><td>Profile details</td><td>Display name of a reviewer stored in project role settings; optional meeting host name supplied with a webhook</td><td>Show who holds a review role and who hosted a meeting</td></tr>
+      <tr><td>Meeting content</td><td>Transcript text, meeting title, source, timestamps</td><td>Draft Jira and Confluence work for human review</td></tr>
+      <tr><td>Work content</td><td>Jira issue keys and summaries, Confluence page text, pull-request or deployment signals from Teamwork Graph</td><td>Match work, detect duplicates, and propose updates</td></tr>
+      <tr><td>Contact details that appear in meetings</td><td>Names, work emails on an admin allowlist, and other details that remain after redaction</td><td>Needed to understand the meeting; personal emails and similar identifiers are redacted where detected</td></tr>
+      <tr><td>Admin configuration</td><td>Slack channel IDs, Confluence space IDs, allowlists, capability switches</td><td>Run the features the site admin enabled</td></tr>
+      <tr><td>Secrets configured by an admin</td><td>Slack bot token, Teams workflow webhook URL, webhook shared secret</td><td>Authenticate outbound alerts and inbound webhooks</td></tr>
+    </tbody>
+  </table>
+  <p>TetherAI does <strong>not</strong> collect calendar credentials, does <strong>not</strong> book calendar events, and does <strong>not</strong> store meeting audio or video. Focus-time recommendations only open an editable Google Calendar or Outlook draft in the recipient’s own browser after that person chooses to do so.</p>
+
+  <h2>4. Redaction</h2>
+  <p>Before a webhook transcript is stored, and before previews, Slack or Teams posts, or Confluence publishing, TetherAI redacts detected credentials and personal identifiers, including personal email addresses, phone numbers, payment card numbers, government ID numbers, and certain labelled dates of birth or home addresses.</p>
+  <p>Team member names, Jira @mentions, ticket keys, and work emails on the project’s Internal Email Domains allowlist may be kept because reviewer routing depends on them. Redaction is a safeguard. It is not a guarantee that every personal detail in free-form speech will be detected. A person still reviews proposed writes.</p>
+
+  <h2>5. Where data is stored and how long it is kept</h2>
+  <p>TetherAI stores app data in Atlassian Forge Key-Value Storage for the installed site.</p>
+  <table>
+    <thead>
+      <tr><th>Data</th><th>Retention</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Webhook transcripts</td><td>Up to 7 days, then deleted by storage TTL. The recent-transcript index keeps at most 20 entries.</td></tr>
+      <tr><td>Runbook drafts awaiting approval</td><td>Up to 7 days, then deleted by storage TTL. The draft index keeps at most 20 entries.</td></tr>
+      <tr><td>Focus-time requests</td><td>Up to 7 days, then deleted by storage TTL.</td></tr>
+      <tr><td>Project roles, including reviewer <code>accountId</code> and display name</td><td>Until an admin changes them, or until the app is uninstalled and the data is no longer required</td></tr>
+      <tr><td>Governance settings, including the <code>accountId</code> of the admin who last saved them</td><td>Until an admin changes them, or until uninstall</td></tr>
+      <tr><td>Encrypted Slack, Teams, and webhook secrets</td><td>Until an admin replaces or removes them, or until uninstall</td></tr>
+    </tbody>
+  </table>
+  <p>Jira comments, Jira issues, and Confluence pages created after a user confirms an action are stored in the customer’s Atlassian site under that site’s retention rules, not in TetherAI’s temporary Forge storage.</p>
+
+  <h2>6. Legal bases</h2>
+  <p>Where the GDPR or similar laws apply, processing is based on:</p>
+  <ul>
+    <li><strong>Performance of a contract</strong> or steps requested by the installing organization, to provide the app the organization installed</li>
+    <li><strong>Legitimate interests</strong> of the installing organization in coordinating engineering work, balanced against the rights of the people whose data appears in meetings and tickets</li>
+    <li><strong>Consent</strong>, where a webhook sender must set <code>consentGranted</code> to true before a transcript is accepted</li>
+    <li><strong>Legal obligation</strong>, where a privacy request or applicable law requires a response</li>
+  </ul>
+  <p>The installing organization is responsible for having a lawful basis to put meeting content and employee data into Jira, Confluence, Slack, or Teams.</p>
+
+  <h2>7. Who receives data</h2>
+  <p>TetherAI shares or discloses personal data only as needed to provide the app:</p>
+  <ul>
+    <li><strong>Atlassian</strong>, to run Forge, Jira, Confluence, Rovo, and Teamwork Graph</li>
+    <li><strong>Slack</strong>, only if an admin connects Slack and a user confirms an alert</li>
+    <li><strong>Microsoft Teams / Power Automate</strong>, only if an admin saves a Teams workflow webhook and a user confirms an alert</li>
+    <li><strong>The installing organization’s users</strong>, according to that site’s Jira, Confluence, Slack, and Teams permissions</li>
+  </ul>
+  <p>TetherAI does not sell personal data. It does not use meeting content for advertising.</p>
+
+  <h2>8. International transfers</h2>
+  <p>Atlassian, Slack, and Microsoft may process data in countries other than the user’s own country. Those providers publish their own transfer safeguards. Forge storage location follows the Atlassian site and Forge platform configuration for that installation.</p>
+
+  <h2>9. Security</h2>
+  <p>TetherAI uses Forge authentication, encrypted Forge secrets, timing-safe webhook secret checks, consent checks, allowlists, and human confirmation before writes. Secrets are not written to previews, logs, Slack, Teams, or Confluence pages. No internet service can promise absolute security.</p>
+
+  <h2>10. Your rights</h2>
+  <p>Depending on applicable law, you may have the right to request access, correction, deletion, restriction, portability, or objection, and to lodge a complaint with a data protection authority.</p>
+  <p>Because most workspace content lives on the installing organization’s Atlassian site, start with that organization’s Jira or Confluence administrator. For personal data stored only in TetherAI Forge storage, contact the app provider using the customer support contact published on the TetherAI Atlassian app listing.</p>
+  <p>If you are an Atlassian user, you can also review apps associated with your Atlassian account through Atlassian’s account privacy tools.</p>
+
+  <h2>11. Children</h2>
+  <p>TetherAI is a workplace app. It is not directed at children and is not intended for use by anyone under 16.</p>
+
+  <h2>12. Changes</h2>
+  <p>If this policy changes, the updated version will be published at the same public URL, and the “Last updated” date will change.</p>
+
+  <h2>13. Contact</h2>
+  <p>Privacy questions and requests: use the <strong>Customer support contact</strong> published with the TetherAI app on Atlassian.</p>
+  <p>App owner profile: <a href="https://github.com/HebaShamardy">https://github.com/HebaShamardy</a></p>
+  <p>Public documentation: <a href="https://github.com/HebaShamardy/tetherai-docs">https://github.com/HebaShamardy/tetherai-docs</a></p>
+</body>
+</html>
