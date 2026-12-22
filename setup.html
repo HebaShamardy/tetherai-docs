@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TetherAI Setup</title>
+  <style>
+    html, body { background: #ffffff; color: #172b4d; }
+    body { font-family: Georgia, serif; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.55; }
+    a { color: #0c66e4; }
+    h1, h2 { font-family: Arial, sans-serif; }
+    code { font-family: Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <p><a href="./">TetherAI documentation</a></p>
+  <h1>TetherAI setup</h1>
+  <p>This page describes the one-time setup for a site that has TetherAI installed.</p>
+
+  <h2>1. Open settings</h2>
+  <p>In Jira, open the space, then:</p>
+  <p><strong>Space settings &gt; Apps &gt; TetherAI Settings</strong></p>
+  <p>The page has three tabs:</p>
+  <ul>
+    <li><strong>Connections and Destinations</strong></li>
+    <li><strong>Team Roles</strong></li>
+    <li><strong>Governance and Guardrails</strong></li>
+  </ul>
+
+  <h2>2. Slack</h2>
+  <p>Create a Slack app with the bot scopes <code>chat:write</code>, <code>channels:read</code>, and <code>groups:read</code>. Install it to the workspace and invite the bot to the target channels.</p>
+  <p>Then paste the Bot Token (<code>xoxb-...</code>) under <strong>Connections and Destinations</strong>. The token is stored as an encrypted Forge secret and is never shown again.</p>
+  <p>Choose the Slack channel, save destinations, and send a test message.</p>
+  <p>Channels outside the project allowlist are refused.</p>
+
+  <h2>3. Microsoft Teams</h2>
+  <p>TetherAI uses a Teams <strong>Workflows</strong> webhook:</p>
+  <ol>
+    <li>In Teams, open the target channel, choose <strong>... &gt; Workflows</strong>, and pick <strong>Send webhook alerts to [channel]</strong>.</li>
+    <li>Save the workflow and copy the webhook link.</li>
+    <li>Paste the link under <strong>Connections and Destinations &gt; Microsoft Teams</strong> and choose <strong>Save webhook URL</strong>.</li>
+    <li>Send a test message.</li>
+  </ol>
+  <p>The webhook URL is stored as an encrypted Forge secret and is never shown again.</p>
+
+  <h2>4. Confluence destinations</h2>
+  <p>On <strong>Connections and Destinations</strong>, choose:</p>
+  <ul>
+    <li>the default Epic Hub space</li>
+    <li>the default Runbook space</li>
+  </ul>
+
+  <h2>5. Webhook transcripts</h2>
+  <p>On <strong>Connections and Destinations</strong>, copy the webhook URL and use <strong>Rotate secret</strong>. The secret is shown once.</p>
+  <p>Send <code>POST</code> with header <code>x-tether-webhook-secret</code> and a JSON body that includes:</p>
+  <ul>
+    <li><code>projectKey</code></li>
+    <li><code>transcriptText</code></li>
+    <li><code>consentGranted</code>: <code>true</code></li>
+    <li><code>meetingTitle</code></li>
+    <li><code>source</code></li>
+    <li><code>timestamp</code></li>
+  </ul>
+  <p>Optional fields: <code>hostAccountId</code>, <code>hostName</code>.</p>
+
+  <h2>6. Team roles</h2>
+  <p>On <strong>Team Roles</strong>, assign Product Manager, Architect, Tech Lead, and Engineering Lead. TetherAI uses these roles for review routing and @mentions.</p>
+
+  <h2>7. Governance</h2>
+  <p>On <strong>Governance and Guardrails</strong>, a project admin can:</p>
+  <ul>
+    <li>enable or disable TetherAI for the project</li>
+    <li>switch individual capabilities on or off</li>
+    <li>set the Slack channel allowlist</li>
+    <li>set the cross-project duplicate-search allowlist</li>
+    <li>set internal email domains that personal-information redaction should keep</li>
+  </ul>
+  <p>Everything is enabled until an admin changes it.</p>
+
+  <h2>8. Focus time</h2>
+  <p>No calendar connection is required. A reviewer confirms a focus-time recommendation in Rovo. The recipient opens the <strong>TetherAI Focus Time</strong> panel on the Jira issue and can open a Google Calendar or Outlook draft.</p>
+
+  <h2>9. Runbooks</h2>
+  <p>Handover and procedure meetings can produce a Confluence runbook draft. Nothing is published until the host approves the content and target space.</p>
+</body>
+</html>

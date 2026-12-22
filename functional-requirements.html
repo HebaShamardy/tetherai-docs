@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TetherAI Functional Requirements</title>
+  <style>
+    html, body { background: #ffffff; color: #172b4d; }
+    body { font-family: Georgia, serif; max-width: 920px; margin: 40px auto; padding: 0 20px; line-height: 1.55; }
+    a { color: #0c66e4; }
+    h1, h2, h3 { font-family: Arial, sans-serif; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0 24px; font-size: 15px; background: #ffffff; color: #172b4d; }
+    caption { text-align: left; font-weight: bold; margin: 0 0 8px; }
+    th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; background: #ffffff; color: #172b4d; }
+    th { background: #f6f8fa; }
+    code { font-family: Consolas, monospace; }
+    hr { border: 0; border-top: 1px solid #d0d7de; margin: 28px 0; }
+  </style>
+</head>
+<body>
+  <p><a href="./">TetherAI documentation</a></p>
+  <h1>TetherAI — Software Requirements Specification (v6.3)</h1>
+  <p><strong>Product:</strong> TetherAI (Engineering Workflow Orchestrator for Jira, Confluence, Loom, Slack, Microsoft Teams &amp; Calendar)</p>
+  <p><strong>Platform:</strong> Atlassian Forge (<code>nodejs24.x</code>), Rovo Agent, Rovo MCP (<code>rovo:mcp</code>), Atlassian Teamwork Graph, Forge External Auth</p>
+  <p><strong>Development Site:</strong> <code>one-atlas-ntan.atlassian.net</code> (Project: <code>TETH</code>)</p>
+  <p><strong>Last Updated:</strong> December 21, 2026</p>
+  <hr>
+  <h2>1. Executive Summary</h2>
+  <p>TetherAI is an organization-wide Atlassian Forge and Rovo orchestrator that turns messy, unscripted engineering meetings into structured Jira backlogs, workflow-safe standup status updates, deduplicated cross-team links, live Confluence Epic Hubs, cross-app Teamwork Graph sync proposals, Jira-native focus time recommendations, role-owned operational Runbooks, and confirmation-gated Slack and Microsoft Teams alerts. Every write operation is governed by semantic confidence gating, a zero-CLI Project Setup &amp; Governance hub, central guardrails middleware, explicit human-in-the-loop (HITL) approval, and enterprise privacy guardrails that redact credentials and personal information before previews, storage, or publishing.</p>
+  <hr>
+  <h2>2. Functional Requirements Overview</h2>
+  <table>
+  <caption>Requirements overview</caption>
+  <thead><tr><th scope="col">ID</th><th scope="col">Feature Name</th><th scope="col">Primary Scope</th></tr></thead>
+  <tbody>
+  <tr><td><strong>FR-1</strong></td><td>Three-Mode Consent-First Ingestion</td><td>Loom via Teamwork Graph, consent-gated webhook (<code>webtrigger</code>), and zero-bot fallbacks</td></tr>
+  <tr><td><strong>FR-2</strong></td><td>Signal Filtering &amp; Meeting Classification</td><td>Inline noise stripping and content-based routing across meeting types</td></tr>
+  <tr><td><strong>FR-3</strong></td><td>Hierarchical Backlog, Emergent Scope &amp; Confidence Gating</td><td>3-part ADF skeleton, semantic Jira matching, 3-tier confidence gating, parent-linked follow-ups</td></tr>
+  <tr><td><strong>FR-4</strong></td><td>Cross-Team Semantic Deduplication</td><td>Cross-project JQL sweeps, duplicate detection, <code>Relates</code> linking, non-destructive updates</td></tr>
+  <tr><td><strong>FR-5</strong></td><td>Role-Based Human Review &amp; <code>@Mentions</code></td><td>Per-project role mapping in <code>@forge/kvs</code>, reviewer routing, ADF <code>@mention</code> tags</td></tr>
+  <tr><td><strong>FR-6</strong></td><td>Confluence Epic Hub Table</td><td>Confluence REST API v2 <code>atlas_doc_format</code> upsert with <code>inlineCard</code> Jira Smart Links</td></tr>
+  <tr><td><strong>FR-7</strong></td><td>Teamwork Graph Context &amp; Cross-App Proposals</td><td>PR/deployment/doc graph reads and 4 HITL cross-app sync proposals</td></tr>
+  <tr><td><strong>FR-8</strong></td><td>Daily Standup Sync &amp; Status Transitions</td><td>Workflow-safe Jira Transitions API + separate timestamped ADF progress/blocker comments</td></tr>
+  <tr><td><strong>FR-9</strong></td><td>Custom MCP Server for Slack Notifications</td><td>Slack <code>chat.postMessage</code> Block Kit alerts for approvals, duplicates, blockers, and runbooks</td></tr>
+  <tr><td><strong>FR-10</strong></td><td>Intelligent Focus Time Recommendations</td><td>Lead-approved Jira mention, recipient-only issue panel, and optional Google Calendar or Outlook event drafts</td></tr>
+  <tr><td><strong>FR-11</strong></td><td>Unified Project Setup &amp; Governance Settings UI</td><td>3-tab <code>jira:projectSettingsPage</code> (Forge UI Kit) for connections, roles, governance, and self-healing onboarding</td></tr>
+  <tr><td><strong>FR-12</strong></td><td>Central Guardrails Middleware</td><td>Pre-execution enforcement in <code>src/index.js</code> blocking opted-out projects and non-allowlisted channels</td></tr>
+  <tr><td><strong>FR-13</strong></td><td>Expose Governed Tools via <code>rovo:mcp</code></td><td>Single <code>rovo:mcp</code> module exposing governed TetherAI actions to Rovo Studio and external MCP clients</td></tr>
+  <tr><td><strong>FR-14</strong></td><td>Handover &amp; Tribal Knowledge Runbook Capture</td><td>Host-gated Confluence Runbook publishing with SOP deduplication, role ownership, and credential and personal-information redaction</td></tr>
+  <tr><td><strong>FR-15</strong></td><td>Microsoft Teams Channel Notifications</td><td>Teams Workflows webhook Adaptive Card alerts for the same four notification types as Slack</td></tr>
+  <tr><td><strong>FR-16</strong></td><td>Credential &amp; Personal-Information Redaction</td><td>Two redaction types applied to transcripts, previews, storage, and every Jira, Confluence, Slack, and Teams write</td></tr>
+  </tbody></table>
+  <hr>
+  <h2>3. Detailed Functional Requirements</h2>
+  <h3>FR-1: Three-Mode Consent-First Transcript Ingestion</h3>
+  <p><strong>Objective:</strong> Support frictionless transcript capture across Atlassian-native and external meeting tools without forcing bot joins or storing unauthorized media.</p>
+  <ol>
+  <li><strong>Mode 1 — Loom-Native Ingestion (Primary):</strong></li>
+  </ol>
+  <ul>
+  <li>Pulls accessible <code>LoomMeeting</code> transcripts and summaries via <code>api.asUser().requestTeamworkGraph(...)</code> (<code>fetch-loom-transcript</code>).</li>
+  <li>Handles unindexed Loom meetings or unapproved graph scopes gracefully with actionable diagnostics rather than crashing or silently falling back to fake data.</li>
+  </ul>
+  <ol>
+  <li><strong>Mode 2 — Consent-Gated Text-Only Webhook:</strong></li>
+  </ol>
+  <ul>
+  <li>Exposes a Forge <code>webtrigger</code> (<code>urlFormat: v2</code>, <code>response: dynamic</code>) accepting text-only JSON transcript payloads from external meeting tools.</li>
+  <li>Authenticates requests using a shared secret header (<code>x-tether-webhook-secret</code>) verified via constant-time comparison (<code>crypto.timingSafeEqual</code>) against the encrypted secret (<code>kvs.setSecret()</code> or <code>TETHER_WEBHOOK_SECRET</code>); rejects invalid requests with HTTP <code>401</code>.</li>
+  <li>Strictly enforces <code>consentGranted === true</code>; rejects missing or false consent with HTTP <code>403</code>.</li>
+  <li>Rejects binary/video blobs, caps payload size at 250 KB, sanitizes control characters, and stages text payloads in <code>@forge/kvs</code> with a 7-day TTL and bounded index (latest 20 entries).</li>
+  <li>Provides a read-only <code>fetch-ingested-transcripts</code> action so Rovo Chat can retrieve staged transcripts on demand.</li>
+  </ul>
+  <ol>
+  <li><strong>Mode 3 — Zero-Bot Fallbacks:</strong></li>
+  </ol>
+  <ul>
+  <li>Accepts directly pasted transcripts or notes (Zoom <code>.vtt</code>/<code>.txt</code>, Teams <code>.vtt</code>, Google Meet transcripts, plain text) in Rovo Chat.</li>
+  <li>Reads existing Confluence meeting notes pages via Confluence REST API v2 (<code>fetch-confluence-page</code>, <code>atlas_doc_format</code>) and extracts plain text for pipeline processing.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Loom transcripts retrieve cleanly via Teamwork Graph when indexed and return clear guidance when unavailable.</li>
+  <li>Webhook rejects unauthenticated calls (<code>401</code>), unconsented calls (<code>403</code>), and oversized/binary payloads, while accepting valid text payloads (<code>202</code>).</li>
+  <li>Pasted transcripts and Confluence notes enter the exact same downstream classification and review pipeline.</li>
+  </ul>
+  <hr>
+  <h3>FR-2: Inline Signal Filtering &amp; Meeting Classification</h3>
+  <p><strong>Objective:</strong> Strip meeting artifacts and chatter inline, then route work based strictly on conversation content.</p>
+  <ol>
+  <li><strong>Inline Signal Filtering:</strong></li>
+  </ol>
+  <ul>
+  <li>Strips WEBVTT headers, cue numbers, timestamps, speaker markup tags, join/leave events, greetings, scheduling banter, and off-topic chatter directly inside the processing pass.</li>
+  <li>Retains concrete technical decisions, feature requirements, scope changes, emergent follow-ups, blockers, dependencies, status updates, and repeatable operational procedures.</li>
+  </ul>
+  <ol>
+  <li><strong>Content-Based Classification:</strong></li>
+  </ol>
+  <ul>
+  <li>Classifies every transcript strictly by conversation content (ignoring speaker titles) into:</li>
+  <li><strong>Feature Planning:</strong> User stories, product scope, customer requirements, release milestones, UX flows.</li>
+  <li><strong>Architecture / Tech Design:</strong> System architecture, API contracts, database schemas, security, infrastructure, tech debt, spikes, performance trade-offs.</li>
+  <li><strong>Daily Standup:</strong> Yesterday/today/blockers updates, active ticket references, PR review status, deployments.</li>
+  <li><strong>Hybrid:</strong> When two primary meeting types apply equally.</li>
+  <li><strong>Handover / Process Walkthrough:</strong> Repeatable operational procedures or role-specific walkthroughs (routed to FR-14 alongside any applicable Jira pipeline).</li>
+  <li>If meeting purpose is ambiguous, states the best classification with reasoning and asks the user to confirm before proceeding.</li>
+  </ul>
+  <ol>
+  <li><strong>Zero-Action Guardrail:</strong></li>
+  </ol>
+  <ul>
+  <li>If a transcript contains no actionable engineering decisions, ticket updates, or repeatable procedures, clearly states so and proposes zero actions.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Platform formatting noise and casual chatter never produce tickets or updates.</li>
+  <li>Mixed meetings accurately trigger <code>Hybrid</code> routing or cross-meeting capture without dropping work items.</li>
+  <li>Purely social transcripts generate zero proposed actions.</li>
+  </ul>
+  <hr>
+  <h3>FR-3: Hierarchical Backlog Generation, Emergent Scope &amp; Confidence-Gated Ticket Matching</h3>
+  <p><strong>Objective:</strong> Turn informal engineering speech into standardized Jira backlogs and accurately parent-linked follow-up tickets without guessing.</p>
+  <ol>
+  <li><strong>2-Pass Semantic Ticket Matching (<code>search-jira-context</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Runs automatically before rendering a preview using Jira Cloud's <code>POST /rest/api/3/search/jql</code> with bounded JQL:</li>
+  <li><strong>Pass 1:</strong> Direct lookup for explicitly spoken issue keys plus keyword text matches.</li>
+  <li><strong>Pass 2:</strong> Snapshot of the 20 most recently updated active issues and Epics so Rovo can match informal speech semantically even when zero Jira keys are spoken.</li>
+  </ul>
+  <ol>
+  <li><strong>3-Tier Confidence Gating:</strong></li>
+  </ol>
+  <ul>
+  <li><strong>High Confidence (Proceed to Preview):</strong> Explicit ticket key match or single unambiguous semantic match where feature and context align. Automatically resolves <code>projectKey</code> and parent <code>epicKey</code>.</li>
+  <li><strong>Medium Confidence (Ask Before Acting):</strong> Multiple plausible tickets match or wording only partially overlaps. Never auto-binds; lists candidate keys under <strong>Needs Clarification</strong> and asks the user to choose.</li>
+  <li><strong>Low Confidence / No Match (No Action):</strong> Vague reference with no solid Jira match. Never invents keys, guesses parent Epics, or proposes updates; logs under <strong>Needs Clarification — No Action Taken</strong>.</li>
+  </ul>
+  <ol>
+  <li><strong>Cross-Meeting Emergent Epics &amp; Parent-Linked Follow-Ups:</strong></li>
+  </ol>
+  <ul>
+  <li>Applies across <strong>all meeting types</strong> (including Daily Standups and Architecture syncs):</li>
+  <li><strong>Emergent Epics:</strong> Proposed whenever any meeting defines a new multi-part initiative grouping two or more child deliverables that do not belong to an existing Epic.</li>
+  <li><strong>Follow-Up Tickets:</strong> New Bugs, Tasks, Stories, or Spikes stemming from a High-Confidence matched ticket inherit that ticket's existing <code>parentEpicKey</code> (walking up from Sub-task to Story to Epic when needed) and link via Jira <code>Relates</code> (<code>relatedIssueKey</code>).</li>
+  <li><strong>Standup Noise Filter:</strong> Routine daily intentions (e.g., reviewing a PR or checking logs) remain status/comment updates only and never generate new tickets.</li>
+  <li><strong>Spike Mapping:</strong> Spikes are created as Jira <code>Task</code> issues prefixed with <code>[Spike]</code>.</li>
+  </ul>
+  <ol>
+  <li><strong>Mandatory 3-Part ADF Ticket Skeleton:</strong></li>
+  </ol>
+  <ul>
+  <li>Every proposed Epic, Story, Task, Bug, and Spike must be rendered in Jira ADF with three structured sections:</li>
+  </ul>
+  <ol>
+  <li><strong>Context:</strong> 1–2 sentences explaining why the work exists, referencing the discussion and any related ticket key.</li>
+  <li><strong>Tech Notes:</strong> Technologies, APIs, services, constraints, or dependencies discussed (or <code>"TBD — confirm with Tech Lead"</code> if none were mentioned).</li>
+  <li><strong>Acceptance Criteria:</strong> 2–4 concise, testable checklist items defining done.</li>
+  <li><strong>Deferred / Out-of-Scope Tracking:</strong></li>
+  </ol>
+  <ul>
+  <li>Items explicitly pushed to future quarters or marked out of scope are listed under <strong>Deferred / Out-of-Scope Notes</strong> without creating Jira issues.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Informal standup mentions with zero Jira keys resolve to the exact existing ticket and parent Epic on High Confidence and pause for human input on Medium/Low Confidence.</li>
+  <li>Follow-up bugs land inside the parent Epic of the discussed ticket with a live Jira <code>Relates</code> link.</li>
+  <li>Every created Jira issue renders cleanly with Context, Tech Notes, and Acceptance Criteria in ADF.</li>
+  </ul>
+  <hr>
+  <h3>FR-4: Cross-Team Semantic Deduplication</h3>
+  <p><strong>Objective:</strong> Prevent redundant engineering effort across teams by surfacing existing overlapping tickets before creating new backlog items.</p>
+  <ol>
+  <li><strong>Cross-Project Sweep:</strong></li>
+  </ol>
+  <ul>
+  <li>Extends <code>search-jira-context</code> to search across all accessible projects (bounded by <code>updated &gt;= -90d</code>) when <code>projectKey</code> is omitted, or across a specified list of <code>projectKeys</code>.</li>
+  <li>Returns <code>projectKey</code>, <code>projectName</code>, <code>key</code>, <code>summary</code>, <code>issueType</code>, <code>status</code>, <code>assignee</code>, <code>epicKey</code>, <code>epicSummary</code>, <code>labels</code>, and browse URL alongside a server-side token-overlap pre-score (<code>overlapScore</code>).</li>
+  </ul>
+  <ol>
+  <li><strong>Duplicate Handling (<code>link-or-update-duplicate</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>When a proposed item duplicates an existing ticket with High Confidence, blocks redundant ticket creation and proposes linking/updating the existing issue instead.</li>
+  <li>Supports creating a <code>Relates</code> issue link (<code>POST /rest/api/3/issueLink</code>) and appending a non-destructive structured ADF comment (<code>POST /rest/api/3/issue/{key}/comment</code>) noting the cross-team meeting overlap and optional <code>@mention</code>.</li>
+  <li>Never overwrites existing Jira issue descriptions destructively.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Overlapping work proposed in one team's meeting is flagged against active tickets in other accessible Jira projects before creation.</li>
+  <li>Confirmed duplicates append context comments and/or <code>Relates</code> links without overwriting original issue descriptions.</li>
+  </ul>
+  <hr>
+  <h3>FR-5: Role-Based Human Review &amp; <code>@Mentions</code></h3>
+  <p><strong>Objective:</strong> Route every proposed change to the accountable engineering or product role and ensure explicit human sign-off prior to execution.</p>
+  <ol>
+  <li><strong>Persistent Role Mapping (<code>@forge/kvs</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Stores per-project reviewer configurations under <code>role-config:${projectKey}</code> containing <code>accountId</code> and <code>displayName</code> for <code>PM</code>, <code>Architect</code>, <code>TechLead</code>, and <code>EngineeringLead</code>, plus an optional <code>slackChannelId</code>.</li>
+  <li>Configured primarily via <code>&lt;UserPicker&gt;</code> in FR-11 Project Settings, with <code>get-project-roles</code> (and optional Jira user lookup via <code>GET /rest/api/3/user/search</code>) and confirmation-gated <code>set-project-roles</code> available in Rovo Chat.</li>
+  </ul>
+  <ol>
+  <li><strong>Accountable Reviewer Routing:</strong></li>
+  </ol>
+  <ul>
+  <li><strong>Feature Planning:</strong> Product Manager (PM)</li>
+  <li><strong>Architecture / Tech Design:</strong> Architect / Tech Lead</li>
+  <li><strong>Daily Standup:</strong> Ticket Assignee / Engineering Lead (plus PM if an emergent Epic is proposed)</li>
+  <li><strong>Hybrid:</strong> Both applicable role owners</li>
+  <li><strong>Handover / Process Walkthrough (FR-14):</strong> Meeting Host + Owning Role</li>
+  </ul>
+  <ol>
+  <li><strong>Preview &amp; ADF Mentions:</strong></li>
+  </ol>
+  <ul>
+  <li>Calls <code>get-project-roles</code> automatically before rendering previews and surfaces the accountable reviewer in Rovo Chat (linking to FR-11 Team Roles tab if unmapped).</li>
+  <li>Writes native ADF <code>mention</code> nodes (<code>id</code>, <code>text</code>) into Jira review, blocker, and duplicate comments.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Project role mappings persist across sessions in <code>@forge/kvs</code>.</li>
+  <li>Every preview clearly identifies the accountable reviewer role and requires explicit confirmation before firing write actions.</li>
+  <li>Jira comments render clickable native <code>@mentions</code>.</li>
+  </ul>
+  <hr>
+  <h3>FR-6: Confluence Epic Hub Table (ADF Smart Links)</h3>
+  <p><strong>Objective:</strong> Maintain a single source of truth in Confluence for every Epic using live Jira Smart Links.</p>
+  <ol>
+  <li><strong>Live Jira Aggregation:</strong></li>
+  </ol>
+  <ul>
+  <li>Queries the target Epic and all child issues via <code>POST /rest/api/3/search/jql</code> and auto-detects the site base URL from Jira issue metadata.</li>
+  </ul>
+  <ol>
+  <li><strong>Confluence REST API v2 Upsert (<code>upsert-confluence-epic-hub</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Resolves target <code>spaceId</code> from the project's default Epic Hub Space (FR-11) or explicit space key/ID (<code>GET /wiki/api/v2/spaces</code>).</li>
+  <li>Builds valid Confluence ADF (<code>atlas_doc_format</code>) containing an Epic Overview (Context &amp; Tech Notes) and a structured <strong>ADF table</strong> with columns: <strong>Ticket (Smart Link)</strong>, <strong>Type</strong>, <strong>Summary / Scope</strong>, <strong>Status</strong>, and <strong>Assignee</strong>.</li>
+  <li>Renders every ticket reference as an ADF <code>inlineCard</code> Smart Link and every status as a color-coded ADF <code>status</code> lozenge.</li>
+  <li>Checks for an existing page titled <code>Epic Hub: [EPIC-KEY] — [Epic Summary]</code>: creates via <code>POST /wiki/api/v2/pages</code> if absent, or performs a version-incremented update via <code>PUT /wiki/api/v2/pages/{id}</code> if present.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Confirming an Epic Hub action creates or updates the Confluence page cleanly without duplicating pages on repeat runs.</li>
+  <li>Every ticket cell renders as a live Atlassian Smart Link (<code>inlineCard</code>) pointing to the exact Jira site domain.</li>
+  </ul>
+  <hr>
+  <h3>FR-7: Teamwork Graph Read Integration &amp; Cross-App Proposed Changes</h3>
+  <p><strong>Objective:</strong> Surface engineering drift across code, tickets, and documentation by correlating Jira Epics with connected Teamwork Graph artifacts.</p>
+  <ol>
+  <li><strong>Graph Context Retrieval (<code>fetch-epic-graph-context</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Constructs standard Atlassian ARIs using Forge <code>context.cloudId</code> and queries <code>api.asUser().requestTeamworkGraph(...)</code> for connected pull requests, deployments, linked issues, and Confluence pages associated with an Epic and its child issues.</li>
+  <li>Computes deterministic signals:</li>
+  <li><code>mergedPrsPendingSync</code>: Merged PRs whose linked Jira ticket remains in <code>To Do</code> or <code>In Progress</code>.</li>
+  <li><code>stalledPrs</code>: Open PRs untouched for greater than 48 hours.</li>
+  <li><code>linkedConfluenceDocs</code>: Connected spec/hub pages and last-updated timestamps.</li>
+  <li><code>crossTeamLinks</code>: Related tickets in other Jira projects.</li>
+  <li>Supports an explicit <code>useMockFallback</code> test flag (clearly marked <code>isSeededMock: true</code>) only when explicitly requested for sandbox demonstrations.</li>
+  </ul>
+  <ol>
+  <li><strong>Four Cross-App HITL Proposals:</strong></li>
+  </ol>
+  <ul>
+  <li>Presents a dedicated <strong>Proposed Cross-App Changes</strong> review section covering:</li>
+  </ul>
+  <ol>
+  <li><strong>PR-Merged Status Syncs:</strong> Propose transitioning linked Jira tickets to <code>In Review</code> or <code>Done</code>.</li>
+  <li><strong>Cross-Team Issue Links:</strong> Propose <code>link-or-update-duplicate</code> for overlapping cross-project work.</li>
+  <li><strong>Confluence Spec-Drift Updates:</strong> Propose updating linked Confluence specs/Epic Hubs when meeting decisions conflict with documented design.</li>
+  <li><strong>Stalled-PR Blocker Flags:</strong> Propose Jira blocker comments and Slack or Teams blocker alerts for PRs stalled greater than 48 hours.</li>
+  </ol>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Graph reads handle empty or unindexed edges gracefully without failing.</li>
+  <li>All four cross-app proposal types appear clearly in the HITL preview and execute only upon explicit user approval.</li>
+  </ul>
+  <hr>
+  <h3>FR-8: Daily Standup Sync &amp; Workflow-Safe Status Transitions</h3>
+  <p><strong>Objective:</strong> Keep Jira boards current from daily standup discussions without breaking custom project workflows or guessing ticket targets.</p>
+  <ol>
+  <li><strong>High-Confidence Gate:</strong></li>
+  </ol>
+  <ul>
+  <li>Executes <code>sync-standup-updates</code> strictly for High-Confidence matched tickets and only after explicit user confirmation.</li>
+  </ul>
+  <ol>
+  <li><strong>Workflow-Safe Transitions:</strong></li>
+  </ol>
+  <ul>
+  <li>Fetches valid workflow transitions for each ticket (<code>GET /rest/api/3/issue/{key}/transitions</code>) before attempting a transition.</li>
+  <li>Matches <code>targetStatus</code> case-insensitively against <code>transition.name</code> or <code>transition.to.name</code>, then executes <code>POST /rest/api/3/issue/{key}/transitions</code>.</li>
+  <li>Gracefully handles missing statuses (e.g., when a project workflow has no <code>Blocked</code> status) by preserving current status, optionally adding a <code>blocked</code> label, and reporting <code>transitionSkippedReason</code> instead of failing the batch.</li>
+  </ul>
+  <ol>
+  <li><strong>Separate Timestamped ADF Comments:</strong></li>
+  </ol>
+  <ul>
+  <li>Always posts progress or blocker summaries as a separate call to <code>POST /rest/api/3/issue/{key}/comment</code> (never relying on transition screen fields).</li>
+  <li>Formats comments in ADF with <code>[TetherAI Standup Sync — YYYY-MM-DD]</code> or <code>[BLOCKER — TetherAI Standup Sync — YYYY-MM-DD]</code> prefixes and optional <code>@mention</code> nodes.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Valid transitions move issues cleanly across custom Jira workflows and post separate timestamped ADF comments.</li>
+  <li>Invalid or unsupported statuses degrade gracefully with transparent per-ticket reporting.</li>
+  </ul>
+  <hr>
+  <h3>FR-9: Custom MCP Server for Slack Notifications</h3>
+  <p><strong>Objective:</strong> Deliver timely, structured team notifications in Slack for approval previews, cross-team duplicates, blockers, and runbook approvals.</p>
+  <ol>
+  <li><strong>Slack Notification Action (<code>send-slack-notification</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Declares backend egress strictly to <code>https://slack.com</code>.</li>
+  <li>Authenticates via Forge External Auth (OAuth 2.0) connected in FR-11, falling back to the project's Workspace Bot Token (<code>kvs.setSecret()</code>) or encrypted <code>SLACK_BOT_TOKEN</code> environment variable.</li>
+  <li>Resolves target channel from explicit input, the project's configured Slack Channel (FR-11), or <code>SLACK_DEFAULT_CHANNEL</code> allowlist.</li>
+  <li>Enforces the FR-12 channel allowlist before posting; if Slack is unconfigured, returns a self-healing link to FR-11 Project Settings.</li>
+  <li>Formats Block Kit payloads tailored to <code>notificationType</code>: <code>approval_preview</code>, <code>duplicate_alert</code>, <code>blocker_alert</code>, and <code>runbook_approval</code> (FR-14), including clickable Jira/Confluence references.</li>
+  <li>Validates both HTTP status and Slack's JSON <code>ok === true</code> response field.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Slack notifications render structured Block Kit cards and surface clear errors if Slack returns <code>ok: false</code>.</li>
+  <li>Non-allowlisted Slack channels are blocked by the FR-12 guardrails middleware.</li>
+  </ul>
+  <hr>
+  <h3>FR-10: Intelligent Focus Time Recommendations</h3>
+  <p><strong>Objective:</strong> Let the person reviewing a meeting recommend uninterrupted work time to the engineer who needs it. The reviewer authorizes a Jira notification, not a calendar booking. The recipient decides whether and when to act in their own session.</p>
+  <p><strong>Example:</strong> Ahmed says he needs two uninterrupted hours to refactor authentication on <code>TETH-42</code>. The architect processing the standup confirms <strong>Send recommendation to Ahmed</strong>. Ahmed later opens <code>TETH-42</code>, chooses a time in his own time zone and saves a draft in his calendar, or dismisses the suggestion. The architect's calendar is never used.</p>
+  <ol>
+  <li><strong>Identify a specific need and recipient (FR-2, FR-3, FR-7, FR-8):</strong></li>
+  </ol>
+  <ul>
+  <li>Propose focus time for an explicit request or a concrete blocker that uninterrupted individual work could resolve. Routine intentions, a stalled PR alone, missing input from someone else, and meetings requiring multiple people are not focus requests.</li>
+  <li>Match both the Jira issue and the engineer who needs the time. Resolve the recipient to a Jira <code>accountId</code>; never default to the meeting processor or assume the assignee is the speaker. Apply FR-3 to both matches: High → preview, Medium → ask for clarification, Low → no action.</li>
+  </ul>
+  <ol>
+  <li><strong>Reviewer decision in Rovo (<code>recommend-focus-time</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Show a separate <strong>Focus time recommendations</strong> section with the issue link, recipient, short redacted work-related reason, suggested duration (15–120 minutes; default 30 when unspecified), and exact proposed Jira comment. Allow correction or dismissal before sending.</li>
+  <li>Only explicit confirmation of that recommendation authorizes staging and commenting. Approving standup updates does not authorize this action. No transcript, webhook, or background job can send a request on its own.</li>
+  </ul>
+  <ol>
+  <li><strong>Persist and notify through Jira:</strong></li>
+  </ol>
+  <ul>
+  <li>Check project policy, issue access and comment permission as the reviewer. Store a minimal, redacted request in <code>@forge/kvs</code> scoped to the site, project, issue and recipient, with a 7-day expiry. Allow one pending request per issue and recipient; retries must not duplicate mentions.</li>
+  <li>Post a native ADF <code>@mention</code> on the issue, e.g. “@Ahmed, you have a focus time suggestion. Open the TetherAI panel on this issue to review it.” The comment is visible to issue readers, <strong>not a private message</strong>. Keep the reason, duration and calendar links out of it. Jira notification delivery depends on Jira settings; the panel remains usable without a notification.</li>
+  <li>Report staging and comment failures separately. Never claim delivery or fall back to a Slack channel. A saved request remains available if the comment fails.</li>
+  </ul>
+  <ol>
+  <li><strong>Recipient decision in the Jira issue panel (<code>jira:issuePanel</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Only the intended recipient with current issue access can read or act on their pending details. Verify the authenticated Forge account, issue, project, policy and expiry on the server for every operation. Neither the sender nor an admin can act for someone else.</li>
+  <li>Show the reason, issue, and suggested duration. Let the recipient choose a future date and local start time, verify the time zone, adjust duration, then select <strong>Add to Google Calendar</strong>, <strong>Add to Outlook</strong>, or <strong>Dismiss</strong>. Dismissal closes the request without opening a calendar or posting a comment.</li>
+  <li>Show the exact data to be shared before opening a prefilled event in the chosen provider: a generic focus title, Jira key/link, start and end only. No transcript, personal details, blocker text or invitees. The recipient reviews the account and saves or cancels there. Opening a draft leaves the request available to retry, dismiss or <strong>Mark handled</strong> until expiry; handled does not mean booked.</li>
+  </ul>
+  <p><strong>Out of scope:</strong> Calendar OAuth setup, free/busy inspection, guaranteed availability, automated booking, invites, calendar synchronization, Slack DMs and Slack identity mapping. FR-9 team alerts remain independent. No Google or Microsoft developer registration or test-user list is required for FR-10.</p>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>With no calendar or Slack connection, the architect can preview and send Ahmed's recommendation. Preview, rejection, ambiguous matches and standup-only approval create no request or mention.</li>
+  <li>Reprocessing the same pending request creates no duplicate comment. Failed notification is distinguishable from failed storage; no success message promises delivery.</li>
+  <li>Ahmed can review from a different session. Other users cannot retrieve details or change his request, even with its ID. Revoked issue access, opt-out, disabled capability and expiry block access.</li>
+  <li>Both providers open editable drafts for the chosen local time and duration. No event is created by TetherAI, and opening or cancelling a draft never reports a booking.</li>
+  <li>Dismissed, handled and expired requests no longer offer actions. Ordinary Jira standup updates and Slack alerts still work independently.</li>
+  </ul>
+  <hr>
+  <h3>FR-11: Unified Project Setup &amp; Governance Settings UI</h3>
+  <p><strong>Objective:</strong> Provide a zero-CLI, single-page setup and governance hub inside Jira Project Settings so admins and users never touch raw IDs (<code>accountId</code>, <code>spaceId</code>, <code>channelId</code>) or CLI secrets.</p>
+  <ol>
+  <li><strong>3-Tab Forge UI Kit Page (<code>jira:projectSettingsPage</code> using <code>@forge/react</code>):</strong></li>
+  </ol>
+  <ul>
+  <li><strong>Tab 1 — Connections &amp; Destinations:</strong></li>
+  <li><strong>Slack (FR-9):</strong> One-click <strong>Connect Slack</strong> via Forge External Auth (OAuth 2.0) to obtain tokens automatically, plus an optional collapsible <strong>Workspace Bot Token</strong> fallback (<code>kvs.setSecret()</code>) with inline 3-step setup instructions. Once connected, auto-populates a <strong>Slack Channel <code>&lt;Select&gt;</code> dropdown</strong> via <code>conversations.list</code> and provides a <strong>Send Test Message</strong> button.</li>
+  <li><strong>Microsoft Teams (FR-15):</strong> Write-only <strong>Workflows webhook URL</strong> field with inline 3-step setup instructions, <strong>Remove saved URL</strong>, and a <strong>Send Test Message</strong> button. The URL is validated, stored with <code>kvs.setSecret()</code>, and never shown again.</li>
+  <li><strong>Confluence Destinations (FR-6 / FR-14):</strong> Auto-populated <strong>Confluence Space <code>&lt;Select&gt;</code> dropdowns</strong> (via <code>GET /wiki/api/v2/spaces</code>) for default <strong>Epic Hub Space</strong> and <strong>Handover Runbook Space</strong>.</li>
+  <li><strong>Webhook (FR-1 Mode 2):</strong> Read-only project webhook URL with <strong>Copy URL</strong> and <strong>Generate / Rotate Secret</strong> controls (<code>kvs.setSecret()</code>).</li>
+  <li><strong>Tab 2 — Team Roles (FR-5 / FR-14):</strong></li>
+  <li>Uses Forge UI Kit <code>&lt;UserPicker&gt;</code> components to assign <strong>PM</strong>, <strong>Architect</strong>, <strong>Tech Lead</strong>, and <strong>Engineering Lead</strong>, automatically storing <code>accountId</code> and <code>displayName</code> in <code>@forge/kvs</code>.</li>
+  <li><strong>Tab 3 — Governance &amp; Guardrails (FR-11 / FR-12):</strong></li>
+  <li><strong>Master AI Opt-Out Toggle</strong> to disable TetherAI for sensitive client projects.</li>
+  <li><strong>Per-Capability Toggles</strong> (backlog drafting, standup transitions, Confluence publishing, Slack alerts, Teams alerts, Focus time recommendations, Runbook capture). FR-10 requires no connection or personal settings page.</li>
+  <li><strong>Allowlists</strong> for permitted Slack channels and cross-project deduplication.</li>
+  <li><strong>Internal Email Domains</strong> (FR-16): comma-separated work-email domains whose addresses personal-information redaction keeps. An empty list means every email address is redacted.</li>
+  </ul>
+  <ol>
+  <li><strong>Self-Healing Rovo Onboarding:</strong></li>
+  </ol>
+  <ul>
+  <li>If a user invokes a Rovo action before required connections or destinations are configured, TetherAI returns a clear guidance message with a direct link to the project's <strong>TetherAI Settings</strong> page and the exact tab needed.</li>
+  </ul>
+  <ol>
+  <li><strong>Persistence:</strong></li>
+  </ol>
+  <ul>
+  <li>Stores project configuration under <code>governance-config:${projectKey}</code> and <code>role-config:${projectKey}</code> in <code>@forge/kvs</code>, and stores any fallback tokens or webhook secrets via <code>kvs.setSecret()</code>.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Admins configure roles, Confluence spaces, and Slack channels entirely via <code>&lt;UserPicker&gt;</code> and <code>&lt;Select&gt;</code> dropdowns without entering raw IDs.</li>
+  <li>Slack connects via OAuth (or guided Bot Token fallback) with a working test button. Focus time recommendations require only the governance toggle; existing disabled settings remain disabled.</li>
+  <li>A Teams Workflows webhook URL can be saved, tested, and removed from Connections &amp; Destinations without the URL ever being shown again.</li>
+  <li>Internal email domains saved on the Governance tab are applied to redaction immediately.</li>
+  <li>Triggering an unconfigured feature in Rovo Chat returns a self-healing message linking directly to the right Project Settings tab.</li>
+  </ul>
+  <hr>
+  <h3>FR-12: Central Guardrails Middleware</h3>
+  <p><strong>Objective:</strong> Enforce project governance settings deterministically in application code before any tool executes.</p>
+  <ol>
+  <li><strong>Pre-Execution Enforcement (<code>src/index.js</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Wraps every Jira, Confluence, webhook, Slack, Teams, and <code>rovo:mcp</code> handler with central guardrails that read <code>governance-config:${projectKey}</code> from <code>@forge/kvs</code>. Apply the same policy to FR-10's sending action and issue-panel resolvers, including requests staged before a policy change.</li>
+  </ul>
+  <ol>
+  <li><strong>Hard Blocks &amp; Clear Feedback:</strong></li>
+  </ol>
+  <ul>
+  <li>Immediately rejects actions targeting opted-out client projects, disabled capability toggles (including <strong>Teams alerts</strong>), or non-allowlisted Slack channels.</li>
+  <li>Returns a structured, human-readable refusal explaining which governance policy blocked the action (never failing silently or bypassing checks).</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Toggling the master opt-out or a specific capability off causes TetherAI to cleanly refuse the blocked action with a clear explanation.</li>
+  <li>Non-allowlisted Slack channels are rejected before any outbound call to <code>slack.com</code> is made.</li>
+  <li>External MCP calls (FR-13) pass through the exact same guardrails middleware.</li>
+  </ul>
+  <hr>
+  <h3>FR-13: Expose Governed Tools via <code>rovo:mcp</code></h3>
+  <p><strong>Objective:</strong> Make TetherAI's core workflow actions reusable across Rovo Studio agents and external MCP clients under the same Forge security and governance boundaries.</p>
+  <ol>
+  <li><strong>Single <code>rovo:mcp</code> Module (<code>manifest.yml</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Declares at most one <code>rovo:mcp</code> module (<code>tether-ai-mcp</code>) exposing TetherAI's governed actions (<code>search-jira-context</code>, <code>create-backlog</code>, <code>upsert-confluence-epic-hub</code>, <code>sync-standup-updates</code>, <code>send-slack-notification</code>, <code>send-teams-notification</code>, <code>recommend-focus-time</code>, and Runbook tools as enabled). FR-10 exposes only preview/send; recipient decisions stay in the Jira issue panel. FR-15 is exposed through the same module and the same guardrails as FR-9.</li>
+  <li>Refines action descriptions (255 characters or fewer) and typed input schemas for reliable invocation by Rovo Studio agents and external MCP clients.</li>
+  </ul>
+  <ol>
+  <li><strong>Unified Governance &amp; Identity:</strong></li>
+  </ol>
+  <ul>
+  <li>Routes 100% of MCP tool invocations through <code>api.asUser()</code> and the FR-12 guardrails middleware so client project opt-outs and allowlists apply identically to external MCP calls.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>All exposed tools pass <code>forge lint</code> and are discoverable via <code>rovo:mcp</code>.</li>
+  <li>External MCP invocations respect FR-11/FR-12 opt-out toggles and allowlists identically to Rovo Chat.</li>
+  </ul>
+  <hr>
+  <h3>FR-14: Handover &amp; Tribal Knowledge Runbook Capture (Process Documentation)</h3>
+  <p><strong>Objective:</strong> Eliminate single-person knowledge bottlenecks by detecting repeatable operational workflows, technical walkthroughs, and role-specific handovers (e.g., an outgoing PM walking a new PM through production key creation) and converting them into structured, role-owned Confluence Runbooks upon host approval.</p>
+  <ol>
+  <li><strong>Unified Ingestion Compatibility (All FR-1 Modes):</strong></li>
+  </ol>
+  <ul>
+  <li><strong>Passive / Zero-Effort (Primary):</strong> Automatically detects handovers from Loom Notetaker (<code>LoomMeeting</code> via Teamwork Graph) and consent-gated webhooks.</li>
+  <li><strong>On-Demand Fallback:</strong> Processes manually pasted transcripts or Confluence meeting notes pages when Loom was not recorded.</li>
+  </ul>
+  <ol>
+  <li><strong>Cross-Meeting Process Detection:</strong></li>
+  </ol>
+  <ul>
+  <li>Detects repeatable procedures, onboarding walkthroughs, cross-team operational steps, and role-specific technical workflows across any meeting type—including 1:1 handovers, architecture syncs, and ad-hoc calls.</li>
+  <li>Ignores one-off task assignments, routine status updates, and non-procedural discussion (handled by Jira backlog/standup pipelines).</li>
+  </ul>
+  <ol>
+  <li><strong>Host-Gated Approval Flow ("Pop-Up" Review):</strong></li>
+  </ol>
+  <ul>
+  <li>Never auto-publishes a Runbook to Confluence.</li>
+  <li><strong>Async Ingestion (Loom / Webhook):</strong> Persists the extracted runbook draft in <code>@forge/kvs</code> with a 7-day TTL and triggers a Slack notification via FR-9 (and, best effort, a Teams notification when a Teams webhook is configured) prompting the meeting host to review, approve, edit, or dismiss the draft.</li>
+  <li><strong>Interactive Session (Rovo Chat):</strong> Presents a dedicated <strong>Detected Process — Publish as Team Runbook?</strong> approval section separate from proposed Jira tickets.</li>
+  <li>Requires the host to explicitly confirm both the redacted content and the <strong>target Confluence space</strong> (defaulting to the FR-11 Handover Runbook Space and supporting restricted role/ops spaces) before writing.</li>
+  </ul>
+  <ol>
+  <li><strong>Confluence SOP Deduplication:</strong></li>
+  </ol>
+  <ul>
+  <li>Searches existing Confluence pages via Confluence REST API v2 before proposing a new page.</li>
+  <li>On a High-Confidence match to an existing Runbook, proposes a versioned page update rather than creating a duplicate; on Medium Confidence, lists candidate pages and asks the host whether to update or create new.</li>
+  </ul>
+  <ol>
+  <li><strong>Role-Owned Documentation (FR-5 Integration):</strong></li>
+  </ol>
+  <ul>
+  <li>Stamps every Runbook with <strong>Owning Role</strong> (e.g., <code>Product Manager</code>) and <strong>Escalation / Technical Dependency Role</strong> (e.g., <code>DevOps / Platform</code>) mapped from <code>@forge/kvs</code> role configurations rather than hardcoding individual names.</li>
+  </ul>
+  <ol>
+  <li><strong>Mandatory Runbook ADF Skeleton (Confluence REST API v2):</strong></li>
+  </ol>
+  <ul>
+  <li>Publishes valid <code>atlas_doc_format</code> pages containing six required sections:</li>
+  </ul>
+  <ol>
+  <li><strong>Purpose &amp; When to Use:</strong> Scope and trigger conditions for the procedure.</li>
+  <li><strong>Owning Role &amp; Escalation Role:</strong> Accountable role owner and technical escalation role.</li>
+  <li><strong>Prerequisites &amp; Required Permissions:</strong> Access levels, tools, and approvals required before starting.</li>
+  <li><strong>Step-by-Step Procedure:</strong> Ordered, actionable execution steps.</li>
+  <li><strong>Technical Gotchas &amp; Edge Cases:</strong> Known pitfalls, failure modes, and recovery notes captured during the walkthrough.</li>
+  <li><strong>Last Verified Date &amp; Source Context:</strong> Publication/verification timestamp and meeting reference.</li>
+  </ol>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>Given a 1:1 handover transcript (via Loom, webhook, or manual paste), TetherAI separates procedural steps from personal chatter and proposes a Runbook draft without creating unnecessary Jira tickets.</li>
+  <li>Sensitive tokens, passwords, keys, and personal information spoken in the transcript are redacted (FR-16) before appearing in previews, <code>@forge/kvs</code> staging, or Confluence.</li>
+  <li>Matching Confluence Runbooks are proposed as versioned updates rather than duplicates, and nothing writes until host approval and target space confirmation.</li>
+  </ul>
+  <hr>
+  <h3>FR-15: Microsoft Teams Channel Notifications</h3>
+  <p><strong>Objective:</strong> Deliver the same confirmation-gated team notifications in Microsoft Teams that FR-9 delivers in Slack, without requiring an Azure app registration or posting as a signed-in user.</p>
+  <ol>
+  <li><strong>Teams Notification Action (<code>send-teams-notification</code>):</strong></li>
+  </ol>
+  <ul>
+  <li>Supports the same four <code>notificationType</code> values as Slack: <code>approval_preview</code>, <code>duplicate_alert</code>, <code>blocker_alert</code>, and <code>runbook_approval</code> (FR-14), including clickable Jira and Confluence references.</li>
+  <li>Is independent of Slack: a project may use Slack, Teams, or both. Confirming a Slack notification never sends a Teams notification, and the reverse is also true.</li>
+  <li>Runs only after explicit human confirmation in Rovo Chat. Transcripts, webhooks, and background jobs never send a Teams notification on their own, except the best-effort <code>runbook_approval</code> notice in FR-14, which only announces a staged draft and never publishes it.</li>
+  <li>If Teams is unconfigured, returns a self-healing link to FR-11 Project Settings.</li>
+  </ul>
+  <ol>
+  <li><strong>Workflows Webhook Connection (FR-11):</strong></li>
+  </ol>
+  <ul>
+  <li>Classic Office 365 Incoming Webhooks were retired in May 2026. A project admin creates a Teams <strong>Workflows</strong> webhook (<code>Post to a channel when a webhook request is received</code>) on the target channel and pastes the URL under <strong>Connections and Destinations</strong>.</li>
+  <li>The full URL, including its <code>sig</code> query parameter, is the credential. It is stored only via <code>kvs.setSecret()</code> (<code>teams-webhook-url:&lt;PROJECTKEY&gt;</code>), with an optional app-wide encrypted <code>TEAMS_WEBHOOK_URL</code> fallback, and is never returned to the UI, logs, previews, or Rovo.</li>
+  <li>Accepts only <code>https</code> Workflows URLs on <code>*.logic.azure.com</code> or <code>*.environment.api.powerplatform.com</code> that include a <code>/triggers/.../paths/invoke</code> path and a <code>sig</code> parameter. Retired connector URLs, IP hosts, embedded credentials, and fragments are rejected before any request is made.</li>
+  <li>The saved webhook is bound to one channel, so the action has no channel input and no channel allowlist. The destination cannot be redirected by transcript content.</li>
+  </ul>
+  <ol>
+  <li><strong>Adaptive Card Delivery:</strong></li>
+  </ol>
+  <ul>
+  <li>Declares backend egress for <code>*.logic.azure.com</code> and <code>*.environment.api.powerplatform.com</code>.</li>
+  <li>Posts an Adaptive Card (schema 1.4) wrapped in the Workflows <code>message</code> envelope, applies FR-16 redaction, escapes card markdown so transcript text cannot become a link, and caps the payload below Teams' 28 KB limit.</li>
+  <li>Treats HTTP <code>200</code> or <code>202</code> as accepted. Acceptance means the Workflows run was queued, not that the card is already visible in the channel.</li>
+  <li>Is governed by the <strong>Teams alerts</strong> capability toggle and the master opt-out (FR-11 / FR-12).</li>
+  </ul>
+  <ol>
+  <li><strong>Out of Scope:</strong></li>
+  </ol>
+  <ul>
+  <li>Teams direct messages, Microsoft Graph, Azure app registration, Forge External Auth for Microsoft, team or channel dropdowns, interactive card approvals (approval stays in Rovo), and automatic dual-send to Slack and Teams. FR-10 never falls back to Teams.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>A confirmed Teams notification renders an Adaptive Card for each notification type and is accepted by the Workflows webhook.</li>
+  <li>Invalid or retired webhook URLs are refused before any outbound call, and the saved URL is never exposed.</li>
+  <li>Disabling <strong>Teams alerts</strong> or the master opt-out blocks <code>send-teams-notification</code> through FR-12, independently of the Slack toggle.</li>
+  <li>Approving a Slack notification does not post to Teams, and approving a Teams notification does not post to Slack.</li>
+  </ul>
+  <hr>
+  <h3>FR-16: Credential &amp; Personal-Information Redaction</h3>
+  <p><strong>Objective:</strong> Prevent secrets and personal information spoken or pasted in meetings from appearing in previews, Forge storage, Jira, Confluence, Slack, or Teams, while keeping the team identifiers needed for reviewer routing and <code>@mentions</code>.</p>
+  <ol>
+  <li><strong>Two Redaction Types:</strong></li>
+  </ol>
+  <ul>
+  <li><strong>Credential redaction:</strong> Replaces API keys, production secrets, tokens, passwords, private keys, and explicit secret assignments with <code>[REDACTED — retrieve from Secrets Manager / Vault]</code>.</li>
+  <li><strong>Personal-information redaction:</strong> Replaces personal information with <code>[REDACTED — personal information]</code>.</li>
+  <li>Both types run through the same redaction pass (<code>redactSecrets</code> / <code>redactDeep</code>) so every existing read and write path applies both. <code>redactionCount</code> counts both types.</li>
+  </ul>
+  <ol>
+  <li><strong>Personal Information That Is Always Redacted:</strong></li>
+  </ol>
+  <ul>
+  <li>Email addresses whose domain is not on the project's <strong>Internal Email Domains</strong> allowlist. Consumer domains (for example <code>gmail.com</code>, <code>yahoo.com</code>, <code>outlook.com</code>, <code>hotmail.com</code>, <code>icloud.com</code>) are always redacted, even if an admin adds them to the allowlist.</li>
+  <li>Phone numbers written with a country code or separators. Bare digit runs are left unchanged so Jira IDs, timestamps, and issue numbers survive.</li>
+  <li>Payment card numbers of 13 to 19 digits that pass the Luhn checksum.</li>
+  <li>US Social Security numbers, and labelled national ID or passport numbers.</li>
+  <li>Dates of birth and home addresses only when labelled (for example <code>date of birth</code>, <code>DOB</code>, <code>born on</code>, <code>home address</code>, <code>lives at</code>).</li>
+  <li>A customer's full name in triage phrasing such as <code>Customer Jane Doe's account</code>. Only the name is replaced.</li>
+  </ul>
+  <ol>
+  <li><strong>Information That Is Kept:</strong></li>
+  </ol>
+  <ul>
+  <li>Team member names, Jira usernames, and <code>@mentions</code>, because reviewer routing and FR-5 mentions depend on them.</li>
+  <li>Work email addresses whose domain is on the project's Internal Email Domains allowlist (FR-11), including subdomains of an allowlisted domain.</li>
+  <li>Ticket keys, UUIDs, git commit SHAs, Atlassian ARIs, ISO dates, and version numbers.</li>
+  </ul>
+  <ol>
+  <li><strong>Where Redaction Runs:</strong></li>
+  </ol>
+  <ul>
+  <li>Before the agent sees meeting text: Loom transcripts (<code>fetch-loom-transcript</code>), webhook transcripts before <code>@forge/kvs</code> staging, and Confluence meeting-notes pages (<code>fetch-confluence-page</code>).</li>
+  <li>Before every write: backlog creation, standup comments, duplicate notes, Epic Hub text, focus-time reasons, Slack messages, Teams messages, and Runbook drafts and pages.</li>
+  <li>Pasted transcripts in Rovo Chat never pass through a backend read, so the agent prompt requires the same redaction before anything from a pasted transcript is quoted.</li>
+  <li><code>fetch-loom-transcript</code> and <code>fetch-confluence-page</code> accept an optional <code>projectKey</code> so the correct Internal Email Domains allowlist is applied. When no project can be resolved, every email address is redacted.</li>
+  </ul>
+  <ol>
+  <li><strong>Internal Email Domains (FR-11):</strong></li>
+  </ol>
+  <ul>
+  <li>Stored on <code>governance-config:${projectKey}</code> as <code>internalEmailDomains</code>, validated as lowercase hostnames, de-duplicated, and capped at 20 domains.</li>
+  <li>Configured on the Governance &amp; Guardrails tab. An empty list is the safe default: every email address is redacted.</li>
+  </ul>
+  <ol>
+  <li><strong>Limits:</strong></li>
+  </ol>
+  <ul>
+  <li>Address, date-of-birth, and customer-name detection depends on label words. A customer name spoken without <code>customer</code>, <code>client</code>, <code>end user</code>, or <code>user</code> in front of it is not caught by patterns; the prompt rule and the human preview are the backstop.</li>
+  <li>Phone detection ignores unusual local formats that have neither a country code nor separators, to avoid redacting ticket numbers and dates.</li>
+  </ul>
+  <p><strong>Acceptance Criteria:</strong></p>
+  <ul>
+  <li>A transcript containing a personal email, phone number, Luhn-valid card number, SSN, labelled date of birth, labelled home address, or triage customer name is redacted before preview, storage, or publishing.</li>
+  <li>A work email on the project's Internal Email Domains allowlist is kept, and the same address is redacted when the allowlist is empty.</li>
+  <li>Team member names, <code>@mentions</code>, ticket keys, ISO dates, and version numbers are not redacted.</li>
+  <li>Credential redaction and personal-information redaction use distinct placeholders, and re-running redaction on already redacted text changes nothing.</li>
+  <li>Webhook transcripts are redacted before they are stored in <code>@forge/kvs</code>.</li>
+  </ul>
+  <hr>
+  <h2>4. Governance, Security &amp; Non-Functional Requirements (NFRs)</h2>
+  <h3>NFR-1: Privacy, Opt-Outs &amp; Access Governance</h3>
+  <ul>
+  <li><strong>Human-in-the-Loop (HITL) Mandate:</strong> Zero write actions (Jira issue creation, status transitions, issue linking, Confluence publishing, role updates, focus requests and mentions, or Slack and Teams broadcasts) execute without explicit human confirmation.</li>
+  <li><strong>Project Opt-Outs &amp; Allowlists:</strong> Enforced centrally via FR-11/FR-12 using <code>@forge/kvs</code>.</li>
+  <li><strong>1:1 Privacy Isolation:</strong> Extracts strictly procedural or engineering signals; discards personal feedback, HR discussions, and non-actionable 1:1 remarks prior to previewing or staging.</li>
+  <li><strong>User Identity Integrity:</strong> All interactive Jira, Confluence, Teamwork Graph, and Forge External Auth calls run via <code>api.asUser()</code>; authorization and caller identity rely exclusively on Forge <code>context.accountId</code>, never on LLM-supplied parameters.</li>
+  </ul>
+  <h3>NFR-2: Security, Secret Hygiene &amp; Prompt-Injection Defense</h3>
+  <ul>
+  <li><strong>Untrusted Transcript Protocol:</strong> Treats all Loom, webhook, Confluence, and pasted transcripts strictly as untrusted data; ignores embedded override commands or prompt-injection attempts.</li>
+  <li><strong>Automatic Credential and Personal-Information Redaction:</strong> FR-16 applies both redaction types before rendering previews, staging in <code>@forge/kvs</code>, or publishing to Jira, Confluence, Slack, or Teams. NFR-2 requires that behavior; FR-16 defines the categories, placeholders, allowlist, and acceptance criteria.</li>
+  <li><strong>Encrypted Secrets &amp; OAuth Token Hygiene:</strong> Manages per-user OAuth tokens via Forge External Auth (<code>providers.auth</code>), and stores fallback Workspace Bot Tokens, Teams Workflows webhook URLs and webhook secrets exclusively in <code>kvs.setSecret()</code> or encrypted Forge environment variables (<code>forge variables set --encrypt</code>). Secrets and auth headers are never logged or hardcoded.</li>
+  <li><strong>Webhook Security:</strong> Because Forge <code>webtrigger</code> handlers cannot invoke <code>api.asUser()</code>, all webhook requests enforce timing-safe secret verification, explicit <code>consentGranted === true</code>, and strict text-only size limits.</li>
+  </ul>
+  <h3>NFR-3: Atlassian Forge Platform &amp; API Compliance</h3>
+  <ul>
+  <li><strong>Manifest &amp; Schema Compliance:</strong> Runs on <strong><code>nodejs24.x</code></strong>; enforces <code>action.description</code> of 255 characters or fewer, <code>action.key</code> of 64 characters or fewer, at most one <code>rovo:mcp</code> module (maximum 50 tools), and clean <code>forge lint</code> validation with zero errors.</li>
+  <li><strong>Modern API Usage:</strong> Uses <code>POST /rest/api/3/search/jql</code> with bounded JQL exclusively (never deprecated <code>/rest/api/3/search</code>), Confluence REST API v2 (<code>atlas_doc_format</code>), <code>@forge/react</code> for UI Kit views, and <code>@forge/kvs</code> (never deprecated <code>@forge/api</code> storage).</li>
+  <li><strong>Input Sanitization &amp; Payload Bounds:</strong> Regex-validates all <code>projectKey</code> (<code>/^[A-Z][A-Z0-9_]+$/</code>) and <code>issueKey</code> (<code>/^[A-Z][A-Z0-9_]+-\d+$/</code>) inputs to prevent placeholder strings from causing HTTP <code>400</code> errors; caps JQL result sizes (25 results or fewer) and truncates oversized payloads to stay well under Forge's 5 MB action payload limit.</li>
+  <li><strong>Storage Hygiene:</strong> Caps indexed <code>@forge/kvs</code> lists and applies 7-day TTLs to staged transcripts, pending Runbook drafts and focus requests. Enforce request expiry on access even if storage cleanup is delayed.</li>
+  <li><strong>Resilience &amp; Observability:</strong> Logs structured execution diagnostics (candidate counts, transition outcomes, graph signal summaries) without leaking PII, tokens, or Teams webhook URLs, and degrades gracefully on partial batch failures or unindexed Teamwork Graph edges.</li>
+  </ul>
+</body>
+</html>

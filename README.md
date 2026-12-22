@@ -6,9 +6,9 @@ Public documentation for **TetherAI**, an Atlassian Forge and Rovo app that turn
 
 | Document | Description |
 |---|---|
-| [Software Requirements Specification](tether-srs.md) | Functional and non-functional requirements (FR-1 to FR-16, NFR-1 to NFR-3) |
-| [Privacy Policy](privacy-policy.md) | What the app stores, retention, sharing, and privacy rights |
-| [Setup](SETUP.md) | Site setup for Slack, Teams, webhook transcripts, focus time, and runbooks |
+| [Functional Requirements](functional-requirements.html) | Functional and non-functional requirements (FR-1 to FR-16, NFR-1 to NFR-3) |
+| [Privacy Policy](privacy-policy.html) | What the app stores, retention, sharing, and privacy rights |
+| [Setup](setup.html) | Site setup for Slack, Teams, webhook transcripts, focus time, and runbooks |
 
 ## What TetherAI does
 
@@ -22,7 +22,7 @@ Public documentation for **TetherAI**, an Atlassian Forge and Rovo app that turn
 
 ## Privacy
 
-TetherAI stores app data in Atlassian Forge storage for the installed site. Read the [Privacy Policy](privacy-policy.md) before installing or sharing the app.
+TetherAI stores app data in Atlassian Forge storage for the installed site. Read the [Privacy Policy](privacy-policy.html) before installing or sharing the app.
 
 ## Contact
 
